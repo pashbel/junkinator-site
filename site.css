@@ -1,0 +1,503 @@
+/* Junkinator site. Tokens follow the app's Theme.swift: black surface, white type, grey for everything quiet,
+   Pixelify Sans for 20 px and up only, Inter for small text, pill buttons from one radius token. White and grey
+   are the only accents. Every animation outside the hero ends within 5 s; the hero is a cycle of at most 8 s that
+   loops behind a visible pause control (WCAG 2.2.2). scripts/site/check.js fails the build otherwise. */
+
+@font-face { font-family: "Pixelify Sans"; font-weight: 700; font-style: normal; font-display: block;
+  src: url("fonts/PixelifySans-Bold-latin.woff2") format("woff2"); }
+@font-face { font-family: "Pixelify Sans"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("fonts/PixelifySans-Regular-latin.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("fonts/Inter-Regular-latin.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: block;
+  src: url("fonts/Inter-Medium-latin.woff2") format("woff2"); }
+
+:root {
+  --bg: #050505;
+  --surface: #0D0D0D;
+  --surface-2: #141414;
+  --line: rgba(255, 255, 255, .09);
+  --line-strong: rgba(255, 255, 255, .18);
+  --text: #F5F5F5;
+  --muted: #A3A3A3;
+  --app-bg: #000;
+  --app-muted: #92969A;
+  --app-hover: #E0E0E0;
+  --r-pill: 999px;
+  --r-card: 22px;
+  --pixel: "Pixelify Sans", ui-monospace, monospace;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --glide: cubic-bezier(.45, 0, .25, 1);
+  --col: 1240px;
+  --gutter: 24px;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.6 var(--sans); font-variant-ligatures: no-common-ligatures; min-height: 100vh; overflow-x: clip;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+img, svg { display: block; }
+a { color: inherit; }
+p { margin: 0; }
+h1, h2, h3 { margin: 0; font-weight: 700; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.sprite { display: none; }
+.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* One focus ring for every control: 2 px white with a grey halo, outside the box. */
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(255, 255, 255, .18); }
+a:focus-visible, button:focus-visible, summary:focus-visible { border-radius: 6px; }
+.pill:focus-visible, .ctl:focus-visible { border-radius: var(--r-pill); }
+
+/* Film grain: one fixed, static layer behind everything. It never moves, so it costs one paint. */
+.grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .05;
+  background: url("grain.svg") 0 0 / 200px 200px; }
+
+.wrap { width: min(var(--col), 100% - 2 * var(--gutter)); margin-inline: auto; }
+
+/* Header */
+.top { position: relative; z-index: 2; }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+.mark { font: 700 22px/1 var(--pixel); text-decoration: none; letter-spacing: .01em; padding: 6px 2px; }
+.top nav { display: flex; align-items: center; gap: 6px; }
+.top nav a.link { font: 500 14px/1 var(--sans); color: var(--muted); text-decoration: none; padding: 10px 12px; }
+.top nav a.link:hover { color: var(--text); }
+
+/* Pills: one radius token. Labels 20 px and up use Pixelify, smaller ones Inter. */
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 12px; border-radius: var(--r-pill);
+  text-decoration: none; cursor: pointer; border: 1px solid transparent; white-space: nowrap;
+  transition: background-color .2s var(--ease), transform .2s var(--ease), border-color .2s var(--ease); }
+.pill-primary { background: #fff; color: #000; }
+.pill-primary:hover { background: var(--app-hover); }
+.pill-primary:active { transform: scale(.98); }
+.pill-ghost { border-color: rgba(255, 255, 255, .5); color: #fff; background: transparent; }
+.pill-ghost:hover { background: rgba(255, 255, 255, .05); }
+.pill-lg { height: 64px; padding: 0 32px 0 28px; font: 400 20px/1 var(--pixel); }
+.pill-sm { height: 40px; padding: 0 16px; font: 500 14px/1 var(--sans); }
+.pill-lg .icon { width: 22px; height: 22px; }
+.pill-sm .icon { width: 16px; height: 16px; }
+
+/* Hero: a 400 px text column and the app window taking the rest (784 px at 1440 wide, 0.956 of an app point). */
+.hero { padding: 32px 0 96px; isolation: isolate; overflow-x: clip; } /* .bg sits over the page, under the text */
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 56px; align-items: center; }
+.hero h1 { font: 700 clamp(52px, 5vw, 72px)/.95 var(--pixel); letter-spacing: -.01em; }
+.slogan { margin-top: 22px; font: 400 clamp(24px, 2.2vw, 30px)/1.15 var(--pixel); }
+.lede { margin-top: 18px; max-width: 30em; color: var(--muted); font-size: 17px; }
+.cta { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+/* The stage: the app window drawn in HTML at its own 820 x 580 pt grid (400 x 540 on phones), scaled with
+   container units so nothing shifts. --u is one app point. A short film can replace .screen later. */
+.stage-wrap { position: relative; }
+.stage { position: relative; container-type: inline-size; margin: 0; }
+.media-slot { position: relative; aspect-ratio: 820 / 580; border-radius: 18px; overflow: hidden; background: var(--app-bg);
+  border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 40px 90px -24px #000, 0 12px 32px -8px rgba(0, 0, 0, .8), 0 0 0 1px #000; }
+/* The lit surface: a glow and 8 px cells on a 16 px pitch (bg.png x8), masked off at the edges and the text (--fl).
+   With motion site.js draws them into a canvas instead. */
+.bg { --bx: 192px; --by: 160px; --fl: 192px; --mi: 60%; position: absolute; z-index: -1; pointer-events: none;
+  left: calc(-1 * var(--bx)); right: calc(-1 * var(--bx)); top: calc(-1 * var(--by)); bottom: calc(56px - var(--by)); }
+.bg::before, .bg::after { content: ""; position: absolute; inset: 0; }
+.bg::before { background: radial-gradient(closest-side, #ffffff1c, #ffffff12 58%, #ffffff07 82%, #fff0); }
+.bg::after { background: url("bg.png") 0 0 / 384px; image-rendering: pixelated; mask-composite: intersect;
+  mask-image: radial-gradient(closest-side, #000 var(--mi), #0000), linear-gradient(90deg, #0000, #000 var(--fl)); }
+.bg canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.bg-live .bg::after { visibility: hidden; }
+.media-slot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.screen { --u: calc(100cqw / 820); position: absolute; inset: 0; color: #fff; text-align: left;
+  /* Where the pointer starts and presses SCAN, then where it re-enters, the App Caches row it keeps, and DELETE,
+     in app points. */
+  --xs0: 610; --ys0: 520; --xs: 420; --ys: 392;
+  /* How far SCAN rises as it grows into the ring: from where StartView centres it to the scanning ring's centre. */
+  --lift: 114;
+  --x0: 640; --y0: 392; --x1: 560; --y1: 178; --x2: 704; --y2: 512; }
+.scr { position: absolute; inset: 0; }
+
+/* Start, as in StartView: the 64 pt HeroFace, 40 pt, TIME TO CLEAN UP YOUR JUNK., 40 pt, the 164 pt SCAN ring
+   button (1 pt white edge, Pixelify 24), the group centred in the window (top 116, button centre 382). Pressed, the
+   button rises --lift points into the scanning ring while it grows into it (ScanRingButton's matched geometry). */
+.face { position: absolute; left: 50%; top: calc(116 * var(--u)); width: calc(64 * var(--u)); height: calc(64 * var(--u));
+  translate: -50% 0; fill: #fff; }
+.start-title { position: absolute; left: 0; right: 0; top: calc(220 * var(--u)); margin: 0 auto; text-align: center;
+  font: 700 calc(36 * var(--u))/1.1 var(--pixel); }
+.scanbtn { position: absolute; left: 50%; top: calc(50% - 22 * var(--u)); width: calc(164 * var(--u)); height: calc(164 * var(--u));
+  translate: -50% calc(-50% + var(--lift) * var(--u)); border-radius: 50%; border: 1px solid #fff; display: grid; place-items: center; }
+.scanbtn span { font: 400 calc(24 * var(--u))/1 var(--pixel); }
+
+/* Scanning: a 264 pt ring, 2 pt, 20 % track, an arc brightest at its head, 22 pt above the middle. */
+.ring { position: absolute; left: 50%; top: calc(50% - 22 * var(--u)); width: calc(264 * var(--u)); height: calc(264 * var(--u));
+  translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; }
+.ring::before, .ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2 * var(--u)), #000 calc(100% - 2 * var(--u) + .5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2 * var(--u)), #000 calc(100% - 2 * var(--u) + .5px)); }
+.ring::before { background: rgba(255, 255, 255, .2); }
+.ring::after { background: conic-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, .12) 35%, rgba(255, 255, 255, .5) 75%, #fff); }
+.ring span { font: 400 calc(24 * var(--u))/1 var(--pixel); }
+
+/* Results. The resting state is the end of the story: App Caches kept, 2.51 GB. */
+.res-head { position: absolute; left: calc(32 * var(--u)); right: calc(32 * var(--u)); top: calc(32 * var(--u));
+  display: flex; align-items: center; gap: calc(16 * var(--u)); height: calc(40 * var(--u)); }
+.mag { width: calc(32 * var(--u)); height: calc(32 * var(--u)); fill: #fff; flex: none; }
+.res-title { font: 700 calc(32 * var(--u))/1 var(--pixel); flex: 1; white-space: nowrap; }
+.odo { font: 400 calc(32 * var(--u))/1 var(--pixel); display: flex; align-items: center; white-space: pre; }
+/* The odometer only ever rests on whole digits: every roll is stepped one 1.1 em cell at a time. */
+.col { display: inline-block; position: relative; height: 1.1em; overflow: hidden; }
+.col .fin { visibility: hidden; display: block; line-height: 1.1em; }
+.col .strip { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; line-height: 1.1em; }
+.col .strip span { display: block; height: 1.1em; text-align: center; }
+/* JUNK DETECTED is what the scan found (foundBytes): 2.58 GB, and keeping a row never lowers it. */
+.c1 .strip { translate: 0 -2.2em; } .c2 .strip { translate: 0 -27.5em; } .c3 .strip { translate: 0 -41.8em; }
+/* The selected amount, on DELETE and the line above it, rests at 2.51 GB once App Caches is kept: a strip 1 to 8. */
+.tick .strip { translate: 0 0; }
+.hint { position: absolute; left: calc(32 * var(--u)); top: calc(74 * var(--u)); font: 400 calc(12 * var(--u))/1.3 var(--sans); color: var(--app-muted); }
+.rows { position: absolute; left: calc(20 * var(--u)); right: calc(20 * var(--u)); top: calc(96 * var(--u)); margin: 0; padding: 0; list-style: none; }
+.rows li { display: flex; justify-content: space-between; gap: calc(16 * var(--u)); padding: calc(12 * var(--u)); height: calc(57 * var(--u)); }
+.rows b { display: block; font: 400 calc(20 * var(--u))/1.1 var(--pixel); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; }
+.rows small { display: block; margin-top: calc(4 * var(--u)); font: 400 calc(12 * var(--u))/1.25 var(--sans); color: var(--app-muted); }
+.amt { display: flex; align-items: baseline; gap: calc(8 * var(--u)); }
+.rows i { font: 400 calc(20 * var(--u))/1.1 var(--pixel); font-style: normal; white-space: nowrap; }
+.rows em { font: 400 calc(12 * var(--u))/1 var(--sans); font-style: normal; color: rgba(255, 255, 255, .7); }
+.keep .lab, .keep i { opacity: .45; }
+.consent { position: absolute; right: calc(32 * var(--u)); top: calc(445 * var(--u)); display: flex; align-items: center; white-space: pre;
+  font: 400 calc(13 * var(--u))/1 var(--sans); font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .8); }
+.foot2 { position: absolute; left: calc(32 * var(--u)); right: calc(32 * var(--u)); top: calc(468 * var(--u)); height: calc(80 * var(--u));
+  display: grid; grid-template-columns: 1fr 1fr; gap: calc(8 * var(--u)); }
+.app-pill { display: grid; place-items: center; border-radius: var(--r-pill); font: 400 calc(24 * var(--u))/1 var(--pixel); }
+.app-pill.ghost { border: 1px solid rgba(255, 255, 255, .5); }
+.app-pill.solid { background: #fff; color: #000; }
+.app-pill .amount { display: flex; align-items: center; white-space: pre; }
+/* In Pixelify only the 1 is narrow (0.404 em, the other digits 0.586 em), so the pill reads DELETE 2.51 GB with no gap. */
+.app-pill .tick { width: .404em; }
+
+/* Done: the five-square pixel check, 38 pt to PURGE COMPLETE, 32 pt to the result line, FINISH. */
+.check { position: absolute; left: 50%; top: calc(129 * var(--u)); width: calc(65 * var(--u)); height: calc(52 * var(--u)); translate: -50% 0; overflow: visible; }
+.check rect { fill: #fff; }
+.check .pulse { opacity: 0; }
+.burst { position: absolute; left: 50%; top: calc(155 * var(--u)); width: 0; height: 0; }
+.burst i { position: absolute; left: calc(-2 * var(--u)); top: calc(-2 * var(--u)); width: calc(4 * var(--u)); height: calc(4 * var(--u)); background: #fff; opacity: 0; }
+.burst i:nth-child(1) { --dx: -84; --dy: -38; } .burst i:nth-child(2) { --dx: -56; --dy: -76; }
+.burst i:nth-child(3) { --dx: -12; --dy: -94; } .burst i:nth-child(4) { --dx: 40; --dy: -84; }
+.burst i:nth-child(5) { --dx: 82; --dy: -50; } .burst i:nth-child(6) { --dx: 100; --dy: 4; }
+.burst i:nth-child(7) { --dx: -100; --dy: 8; } .burst i:nth-child(8) { --dx: 70; --dy: 34; }
+.done-title { position: absolute; left: 0; right: 0; top: calc(223 * var(--u)); text-align: center; font: 700 calc(36 * var(--u))/1 var(--pixel); white-space: nowrap; }
+.done-line { position: absolute; left: 0; right: 0; top: calc(295 * var(--u)); text-align: center; font: 400 calc(14 * var(--u))/1.4 var(--sans); color: var(--app-muted); }
+.done-line em { font: 400 calc(20 * var(--u))/1 var(--pixel); font-style: normal; color: #fff; }
+.done-foot { position: absolute; left: calc(32 * var(--u)); right: calc(32 * var(--u)); top: calc(468 * var(--u)); height: calc(80 * var(--u)); display: grid; }
+
+/* The pointer: a plain arrow, black with a white edge, its tip at the element's top left. */
+.cursor { position: absolute; left: 0; top: 0; width: calc(22 * var(--u)); height: calc(33 * var(--u)); overflow: visible; opacity: 0;
+  transform-origin: 0 0; filter: drop-shadow(0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, .6)); }
+.cursor path { fill: #000; stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; }
+
+/* Static frame (no script, reduced motion): the review screen, as the sequence leaves it just before DELETE is
+   pressed: JUNK DETECTED 2.58 GB, App Caches kept, Deletes 2.51 GB for good, DELETE 2.51 GB, no pointer.
+   With motion the sequence loops through the done screen. */
+.s-scan, .s-done { opacity: 0; visibility: hidden; }
+.motion .s-done { visibility: visible; }
+
+/* Phases under the stage */
+.stage-bar { position: relative; display: flex; justify-content: center; align-items: center; min-height: 44px; margin-top: 16px; }
+.phases { display: flex; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none;
+  font: 500 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.phases li { display: flex; align-items: center; gap: 10px; }
+.phases li + li::before { content: ""; width: 22px; height: 1px; background: var(--line-strong); }
+.phases .p2 { color: var(--text); }
+
+.ctl { position: absolute; right: 0; top: 0; z-index: 3; width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: var(--r-pill); border: 1px solid rgba(255, 255, 255, .22); background: rgba(16, 16, 16, .85); color: #fff; cursor: pointer; padding: 0;
+  transition: background-color .2s var(--ease); }
+.ctl:hover { background: #222; }
+.ctl[hidden] { display: none; }
+.ctl .icon { width: 16px; height: 16px; display: none; }
+.ctl[data-s="playing"] .i-pause, .ctl[data-s="paused"] .i-play { display: block; }
+
+/* hero-sequence:start
+   One 7.92 s cycle (the cycle animation; 66 background twinkle steps of 120 ms) that site.js loops; check.js allows
+   up to 8 s here because the control above pauses it.
+   0.00 start: face, title, SCAN  0.38 pointer presses SCAN       0.50 button rises and grows into the ring, face and title fade
+   0.60 SCANNING..., arc turns    1.40 results in, rows stagger   1.55 JUNK DETECTED rolls up to 2.58 and stays
+   2.25 pointer appears           3.06 click: App Caches kept     3.10 DELETE and the line above tick down to 2.51
+   4.21 DELETE pressed            4.52 results cross-fade to done, PURGE COMPLETE with it
+   4.65 check, one square per 70 ms, pulse at 5.00, burst          5.42 FINISH settled, rests
+   7.05 start screen reset, hidden   7.10 done fades to dark (0.12 s)   7.22 dark, then the start screen fades in
+   (0.18 s)   7.40 start screen rests   7.92 the frame equals 0.00 (results reset unseen). The two titles never
+   share a frame, so a pause at any moment holds one title at most: PURGE COMPLETE is fully transparent before the
+   start title begins to appear. The start screen reads for about 1.1 s before SCAN is pressed; site.js adds a
+   0.70 s lead on the first launch to give it the same hold. */
+.motion .stage-wrap { animation: cycle 7.92s linear both; }
+.motion .s-scan { animation: seen 1.5s linear both, back .18s ease-out 7.22s forwards; }
+.motion .face, .motion .start-title { animation: fade-out .25s ease-out .5s both, on 1ms linear 7.05s forwards; }
+.motion .scanbtn { animation: morph-out .62s linear .38s both, lift .5s var(--ease) .5s both, btn-reset 1ms linear 7.05s forwards; }
+.motion .scanbtn span { animation: fade-out .15s ease-out .5s both, on 1ms linear 7.05s forwards; }
+.motion .ring { animation: morph-in .5s var(--ease) .5s both, lift .5s var(--ease) .5s both, off 1ms linear 7.05s forwards; }
+.motion .ring span { animation: fade-in .2s ease-out .62s both; }
+.motion .ring::after { animation: turn .8s linear .6s both; }
+.motion .s-res { animation: seen-from 3.35s linear 1.4s both; }
+.motion .res-head, .motion .hint { animation: rise .45s var(--ease) 1.45s both; }
+.motion .rows li { animation: rise .45s var(--ease) both; }
+.motion .rows li:nth-child(1) { animation-delay: 1.5s; } .motion .rows li:nth-child(2) { animation-delay: 1.58s; }
+.motion .rows li:nth-child(3) { animation-delay: 1.66s; } .motion .rows li:nth-child(4) { animation-delay: 1.74s; }
+.motion .rows li:nth-child(5) { animation-delay: 1.82s; }
+.motion .consent, .motion .foot2 { animation: rise .45s var(--ease) 1.9s both; }
+.motion .c1 .strip { animation: roll1 .9s linear 1.55s both; }
+.motion .c2 .strip { animation: roll2 .9s steps(25, end) 1.55s both; }
+.motion .c3 .strip { animation: roll3 .9s steps(38, end) 1.55s both; }
+.motion .tick .strip { animation: tick .35s steps(7, end) 3.1s both; }
+.motion .app-pill .tick { animation: tick-w .35s steps(1, end) 3.1s both; }
+.motion .cursor { animation: point 2.5s linear 2.25s both, tap .9s linear; }
+.motion .rows li.keep { animation: rise .45s var(--ease) 1.58s both, hover .67s steps(1, end) 2.88s; }
+.motion .keep .lab, .motion .keep i { animation: dim .2s ease-out 3.06s both; }
+.motion .keep em { animation: fade-in .2s ease-out 3.06s both; }
+.motion .foot2 .del { animation: press .3s ease-out 4.21s both; }
+.motion .s-done { animation: fade-in .2s linear 4.52s both, fade-out .12s linear 7.1s forwards; }
+.motion .check .sq { animation: appear .01s linear both; }
+.motion .check .sq:nth-child(1) { animation-delay: 4.65s; } .motion .check .sq:nth-child(2) { animation-delay: 4.72s; }
+.motion .check .sq:nth-child(3) { animation-delay: 4.79s; } .motion .check .sq:nth-child(4) { animation-delay: 4.86s; }
+.motion .check .sq:nth-child(5) { animation-delay: 4.93s; }
+.motion .check .settled { animation: off .08s steps(1, end) 5s; }
+.motion .check .pulse { animation: on .08s steps(1, end) 5s; }
+.motion .burst i { animation: burst .5s steps(5, end) 5s forwards; }
+.motion .done-title { animation: rise .45s var(--ease) 4.52s both; }
+.motion .done-line { animation: rise .45s var(--ease) 4.72s both; }
+.motion .done-foot { animation: rise .45s var(--ease) 4.97s both; }
+.motion .phases .p1 { animation: phase-1 1.4s linear both, lit 1ms linear 7.22s forwards; }
+.motion .phases .p2 { animation: phase-2 4.21s linear both; }
+.motion .phases .p3 { animation: phase-3 4.21s linear both, unlit 1ms linear 7.22s forwards; }
+/* hero-sequence:end */
+
+/* Held at the first frame until site.js sees the stage and adds .go; then play, pause and replay go through
+   the Web Animations API. */
+.motion:not(.go) .stage-wrap, .motion:not(.go) .stage-wrap *, .motion:not(.go) .stage-wrap *::before, .motion:not(.go) .stage-wrap *::after { animation-play-state: paused !important; }
+
+@keyframes seen { 0%, 92% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes seen-from { 0% { opacity: 0; visibility: visible; } 3% { opacity: 1; } 94% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes turn { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes rise { from { opacity: 0; translate: 0 calc(8 * var(--u)); } to { opacity: 1; translate: 0 0; } }
+/* Ones step to 1 and 2 exactly when the tenths pass 10 and 20 of their 25 steps, so the total only ever reads up. */
+@keyframes roll1 { 0% { translate: 0 0; animation-timing-function: step-end; } 40% { translate: 0 -1.1em; animation-timing-function: step-end; } 80%, 100% { translate: 0 -2.2em; } }
+@keyframes roll2 { from { translate: 0 0; } to { translate: 0 -27.5em; } }
+@keyframes roll3 { from { translate: 0 0; } to { translate: 0 -41.8em; } }
+@keyframes tick { from { translate: 0 -7.7em; } to { translate: 0 0; } }
+@keyframes tick-w { from { width: .586em; } to { width: .404em; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+/* SCAN is pressed (the 5 % fill, a small dip), then rises and grows to the ring's 264 pt and hands over to it; the
+   ring comes in from the same place, so both travel together. */
+@keyframes morph-out { 0% { scale: 1; opacity: 1; background: transparent; } 10% { background: rgba(255, 255, 255, .06); scale: .97; }
+  19.4% { scale: .97; opacity: 1; animation-timing-function: var(--ease); } 50% { opacity: 0; } 100% { scale: 1.61; opacity: 0; background: rgba(255, 255, 255, .06); } }
+@keyframes morph-in { 0% { scale: .621; opacity: 0; } 35% { opacity: 1; } 100% { scale: 1; opacity: 1; } }
+/* Both rise on this one curve, as one shape, from SCAN's place to the ring's. */
+@keyframes lift { from { translate: -50% calc(-50% + var(--lift) * var(--u)); } to { translate: -50% -50%; } }
+@keyframes hover { from, to { background: rgba(255, 255, 255, .05); } }
+@keyframes dim { from { opacity: 1; } to { opacity: .45; } }
+@keyframes press { 0% { scale: 1; background: #fff; } 40% { scale: .965; background: var(--app-hover); } 100% { scale: 1; background: #fff; } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes off { from, to { opacity: 0; } }
+@keyframes on { from, to { opacity: 1; } }
+@keyframes burst { from { opacity: 1; translate: 0 0; } 80% { opacity: 1; } to { opacity: 0; translate: calc(var(--dx) * var(--u)) calc(var(--dy) * var(--u)); } }
+/* The opening: the pointer comes in, presses SCAN at 0.38 s and leaves. Without fill, so the main path below takes
+   over once it ends. 1 % is 9 ms. */
+@keyframes tap {
+  0% { opacity: 0; scale: 1; translate: calc(var(--xs0) * var(--u)) calc(var(--ys0) * var(--u)); }
+  8% { opacity: 1; translate: calc(var(--xs0) * var(--u)) calc(var(--ys0) * var(--u)); animation-timing-function: var(--glide); }
+  40% { translate: calc(var(--xs) * var(--u)) calc(var(--ys) * var(--u)); scale: 1; animation-timing-function: ease-out; }
+  46% { scale: .84; animation-timing-function: ease-out; }
+  56% { scale: 1; opacity: 1; }
+  80%, 100% { opacity: 0; scale: 1; translate: calc(var(--xs) * var(--u)) calc(var(--ys) * var(--u)); }
+}
+/* The pointer: in, a glide to App Caches, a click, a glide to DELETE, a click, out. 1 % is 25 ms. */
+@keyframes point {
+  0% { opacity: 0; scale: 1; translate: calc(var(--x0) * var(--u)) calc(var(--y0) * var(--u)); }
+  6% { opacity: 1; translate: calc(var(--x0) * var(--u)) calc(var(--y0) * var(--u)); animation-timing-function: var(--glide); }
+  28% { translate: calc(var(--x1) * var(--u)) calc(var(--y1) * var(--u)); }
+  30% { scale: 1; animation-timing-function: ease-out; }
+  32.4% { scale: .84; animation-timing-function: ease-out; }
+  35.6% { scale: 1; }
+  50% { translate: calc(var(--x1) * var(--u)) calc(var(--y1) * var(--u)); animation-timing-function: var(--glide); }
+  74% { translate: calc(var(--x2) * var(--u)) calc(var(--y2) * var(--u)); }
+  76% { scale: 1; animation-timing-function: ease-out; }
+  78.4% { scale: .84; animation-timing-function: ease-out; }
+  81.6% { scale: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; scale: 1; translate: calc(var(--x2) * var(--u)) calc(var(--y2) * var(--u)); }
+}
+@keyframes phase-1 { 0%, 99.9% { color: var(--text); } 100% { color: var(--muted); } }
+@keyframes phase-2 { 0%, 33.2% { color: var(--muted); } 33.3%, 99.9% { color: var(--text); } 100% { color: var(--muted); } }
+@keyframes phase-3 { 0%, 99.9% { color: var(--muted); } 100% { color: var(--text); } }
+@keyframes lit { from, to { color: var(--text); } }
+@keyframes unlit { from, to { color: var(--muted); } }
+@keyframes back { from { opacity: 0; visibility: visible; } to { opacity: 1; visibility: visible; } }
+@keyframes btn-reset { from, to { scale: 1; opacity: 1; background: transparent; translate: -50% calc(-50% + var(--lift) * var(--u)); } }
+@keyframes cycle { from, to { --cycle: 0; } }
+
+/* Sections */
+section { position: relative; }
+.sec { padding: 96px 0; }
+.kicker { font: 500 12px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.sec h2 { margin-top: 14px; font: 700 clamp(32px, 4vw, 48px)/1.05 var(--pixel); }
+
+.steps { margin: 48px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.steps li { position: relative; padding: 28px 28px 30px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); }
+.steps .num { font: 400 20px/1 var(--pixel); color: var(--muted); }
+.steps h3 { margin-top: 26px; display: flex; align-items: center; gap: 12px; font: 700 28px/1 var(--pixel); }
+.steps h3 .icon { width: 24px; height: 24px; color: #fff; }
+.steps p { margin-top: 12px; color: var(--muted); font-size: 15px; max-width: 34em; }
+
+/* The one large moment below the hero: the Delete step at full width, pure black, with the app's check drawn big
+   when it comes into view (five squares, 70 ms apart, a one-step pulse, settled). */
+.steps .step-del { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 48px;
+  padding: 56px 72px 56px 56px; background: #000; border-color: var(--line-strong); }
+.step-del h3 { font-size: 44px; gap: 16px; }
+.step-del h3 .icon { width: 32px; height: 32px; }
+.step-del p { font-size: 18px; color: #C4C4C4; }
+.bigcheck { width: 280px; height: 224px; overflow: visible; }
+.bigcheck rect { fill: #fff; }
+.bigcheck .pulse { opacity: 0; }
+.motion .step-del.pre .bigcheck .sq { opacity: 0; }
+.motion .step-del:not(.pre) .bigcheck .sq { animation: appear .01s linear both; }
+.motion .step-del:not(.pre) .bigcheck .sq:nth-child(1) { animation-delay: .42s; } .motion .step-del:not(.pre) .bigcheck .sq:nth-child(2) { animation-delay: .49s; }
+.motion .step-del:not(.pre) .bigcheck .sq:nth-child(3) { animation-delay: .56s; } .motion .step-del:not(.pre) .bigcheck .sq:nth-child(4) { animation-delay: .63s; }
+.motion .step-del:not(.pre) .bigcheck .sq:nth-child(5) { animation-delay: .7s; }
+.motion .step-del:not(.pre) .bigcheck .settled { animation: off .08s steps(1, end) .77s; }
+.motion .step-del:not(.pre) .bigcheck .pulse { animation: on .08s steps(1, end) .77s; }
+
+.features { margin-top: 48px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.feature { padding: 30px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line);
+  transition: border-color .3s var(--ease), background-color .3s var(--ease); }
+.feature:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.feature .badge { width: 44px; height: 44px; border-radius: var(--r-pill); display: grid; place-items: center;
+  border: 1px solid var(--line-strong); color: #fff; }
+.feature h3 { margin-top: 22px; font: 700 24px/1.1 var(--pixel); }
+.feature p { margin-top: 10px; color: var(--muted); font-size: 15px; }
+
+.faq { margin-top: 40px; max-width: 760px; border-top: 1px solid var(--line); }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 22px 4px; font: 500 18px/1.35 var(--sans); }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  rotate: 45deg; translate: 0 -3px; transition: rotate .3s var(--ease), translate .3s var(--ease); }
+.faq details[open] summary::after { rotate: 225deg; translate: 0 3px; }
+.faq details p { padding: 0 4px 24px; color: var(--muted); max-width: 40em; }
+
+.close { padding: 72px 0 120px; text-align: center; }
+.close .appicon { width: 128px; height: 128px; margin: 0 auto; border-radius: 28px; }
+.close h2 { margin-top: 28px; font: 700 clamp(36px, 4.6vw, 56px)/1 var(--pixel); }
+.close p { margin-top: 14px; color: var(--muted); font-size: 17px; }
+.close .cta { justify-content: center; }
+.close .maker { margin-top: 20px; font-size: 14px; }
+.maker a, .foot a { color: inherit; }
+.maker a:hover { color: var(--text); }
+.maker .icon, .foot .icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+
+.foot { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+.foot nav { display: flex; gap: 20px; }
+.foot a { text-decoration: none; }
+.foot a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.foot .legal { flex-basis: 100%; font-size: 12px; }
+
+/* Calm scroll reveals: site.js marks blocks below the fold with .pre and drops it once they are seen. */
+.reveal { transition: opacity .7s var(--ease), translate .7s var(--ease); }
+.reveal.pre { opacity: 0; translate: 0 18px; }
+.reveal.r2 { transition-delay: .08s; } .reveal.r3 { transition-delay: .16s; } .reveal.r4 { transition-delay: .24s; }
+
+/* Documents: privacy, support, 404 */
+.doc { padding: 40px 0 96px; }
+.doc .wrap { max-width: 720px; }
+.doc h1 { font: 700 clamp(40px, 6vw, 64px)/1 var(--pixel); }
+.doc .updated { margin-top: 14px; color: var(--muted); font-size: 14px; }
+.doc h2 { margin-top: 44px; font: 700 24px/1.15 var(--pixel); }
+.doc p { margin-top: 12px; color: #D4D4D4; }
+.doc a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .4); }
+.doc a:hover { text-decoration-color: #fff; }
+.lost { min-height: 60vh; display: grid; align-content: center; padding: 40px 0 80px; }
+.lost .wrap { display: grid; justify-items: center; text-align: center; gap: 18px; }
+.lost h1 { font: 700 96px/1 var(--pixel); }
+.lost p { color: var(--muted); }
+.lost .pill { margin: 12px auto 0; }
+
+/* Medium widths: text above, the window under it at up to 760 px. */
+@media (max-width: 1099px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .hero-text { text-align: center; }
+  .lede { margin-inline: auto; }
+  .cta { justify-content: center; }
+  .stage-wrap { max-width: 760px; margin-inline: auto; width: 100%; }
+  .bg { --fl: 0px; }
+}
+/* Phones: the window comes right after the name and slogan, on its own 400 x 540 pt grid (0.895 at 390 wide),
+   with one line per row so every label reads at 18 px. */
+@media (max-width: 640px) {
+  :root { --gutter: 16px; }
+  .top .wrap { height: 60px; }
+  .top nav a.link { display: none; }
+  .hero { padding: 8px 0 72px; }
+  .hero .wrap { gap: 0; text-align: center; }
+  .hero-text { display: contents; }
+  .hero h1 { order: 1; font-size: 44px; }
+  .slogan { order: 2; margin-top: 10px; font-size: 22px; }
+  .stage-wrap { order: 3; margin-top: 20px; }
+  .lede { order: 4; margin-top: 28px; font-size: 16px; }
+  .hero .cta { order: 5; margin-top: 24px; }
+  .pill-lg { height: 60px; padding: 0 24px 0 20px; font-size: 20px; gap: 10px; }
+  .media-slot { aspect-ratio: 400 / 540; }
+  /* Phones: the 16 px gutter leaves no room at the sides (the hero clips sideways), so the surface shows above and
+     below the window: a taller bleed, the cells kept to the edge of the mask, and a glow 1.5 x the desktop one. */
+  .bg { --bx: 16px; --by: 96px; --fl: 0px; --mi: 100%; }
+  .bg::before { background: radial-gradient(closest-side, #ffffff2a, #ffffff1b 58%, #ffffff0b 82%, #fff0); }
+  .screen { --u: calc(100cqw / 400); --xs0: 300; --ys0: 500; --xs: 208; --ys: 381; --x0: 170; --y0: 368; --x1: 236; --y1: 180; --x2: 350; --y2: 472;
+    --lift: 123; }
+  .ring { top: calc(50% - 20 * var(--u)); width: calc(220 * var(--u)); height: calc(220 * var(--u)); }
+  .ring span { font-size: calc(22 * var(--u)); }
+  /* The same stack on the 400 x 540 grid, the title on two lines: face 99, title 203, button centre 373. */
+  .face { top: calc(99 * var(--u)); }
+  .start-title { top: calc(203 * var(--u)); max-width: calc(300 * var(--u)); font-size: calc(28 * var(--u)); }
+  .scanbtn { top: calc(50% - 20 * var(--u)); width: calc(137 * var(--u)); height: calc(137 * var(--u)); }
+  .scanbtn span { font-size: calc(22 * var(--u)); }
+  .res-head { left: calc(24 * var(--u)); right: calc(24 * var(--u)); top: calc(24 * var(--u)); height: calc(36 * var(--u)); gap: calc(10 * var(--u)); }
+  .mag { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+  .res-title, .odo { font-size: calc(24 * var(--u)); }
+  .hint { left: calc(24 * var(--u)); right: calc(24 * var(--u)); top: calc(66 * var(--u)); font-size: calc(13 * var(--u)); }
+  .rows { left: calc(12 * var(--u)); right: calc(12 * var(--u)); top: calc(108 * var(--u)); }
+  .rows li { height: calc(50 * var(--u)); padding: 0 calc(12 * var(--u)); align-items: center; }
+  .rows small { display: none; }
+  .rows em { font-size: calc(13 * var(--u)); }
+  .consent { right: calc(24 * var(--u)); top: calc(400 * var(--u)); }
+  .foot2, .done-foot { left: calc(24 * var(--u)); right: calc(24 * var(--u)); top: calc(428 * var(--u)); height: calc(72 * var(--u)); }
+  .app-pill { font-size: calc(20 * var(--u)); }
+  .check { top: calc(112 * var(--u)); }
+  .burst { top: calc(138 * var(--u)); }
+  .done-title { top: calc(206 * var(--u)); font-size: calc(30 * var(--u)); }
+  .done-line { top: calc(266 * var(--u)); font-size: calc(16 * var(--u)); }
+  .done-line em { font-size: calc(22 * var(--u)); }
+  .sec { padding: 72px 0; }
+  .steps, .features { grid-template-columns: 1fr; }
+  .steps li, .feature { padding: 24px; }
+  .steps .step-del { grid-template-columns: 1fr; gap: 32px; padding: 32px 24px 36px; }
+  .step-del h3 { font-size: 36px; }
+  .step-del p { font-size: 16px; }
+  .bigcheck { width: 180px; height: 144px; justify-self: center; }
+  .faq summary { font-size: 17px; }
+  .close { padding: 56px 0 96px; }
+  .foot .wrap { flex-direction: column; }
+}
+/* Narrow phones: the phases row tightens so the 44 px pause control at its right end stays clear of it, and below
+   360 px the store button's label drops to Inter (Pixelify stays at 20 px and up) so it fits the column. */
+@media (max-width: 374px) {
+  .phases { gap: 6px; letter-spacing: .1em; }
+  .phases li { gap: 6px; }
+  .phases li + li::before { width: 10px; }
+}
+@media (max-width: 359px) {
+  .pill-lg { font: 500 16px/1 var(--sans); padding: 0 20px; }
+}
+@media (min-width: 641px) and (max-width: 860px) {
+  .steps .step-del { grid-template-columns: 1fr; }
+  .bigcheck { width: 200px; height: 160px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .reveal.pre { opacity: 1; translate: none; }
+}
